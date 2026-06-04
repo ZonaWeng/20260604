@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>我的莫蘭迪粉代辦清單</title>
+    <style>
+        /* 核心顏色定義（莫蘭迪粉色系） */
+        :root {
+            --bg-morandi: #e8dcd8;       /* 莫蘭迪灰粉背景色 */
+            --card-white: #ffffff;       /* 純白卡片 */
+            --primary-pink: #d4a373;     /* 帶點奶茶色調的溫柔深粉/棕粉，適合文字與主按鈕 */
+            --accent-pink: #e7c6ff;      /* 浪漫淺粉紫，用於工作標籤 */
+            --personal-orange: #fcd5ce;  /* 蜜桃粉橘，用於個人標籤 */
+            --text-dark: #6d5951;        /* 莫蘭迪深棕灰色，取代死黑的文字顏色 */
+            --text-muted: #b5a49e;       /* 莫蘭迪淺灰棕，用於已完成狀態 */
+            --btn-active: #c59b71;       /* 分類按鈕選中時的顏色 */
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        /* 關鍵修改：讓整個網頁底色變成莫蘭迪灰粉，並使用 Flexbox 讓內容絕對置中 */
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-morandi);
+            margin: 0;
+            padding: 20px;
+            
+            /* 達成垂直、水平絕對置中的設定 */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh; /* 讓 body 的高度至少跟瀏覽器視窗一樣高 */
+        }
+
+        /* 待辦清單主要外殼 */
+        .todo-container {
+            background-color: var(--card-white);
+            padding: 35px 30px;
+            border-radius: 20px; /* 圓角放大，更有柔和溫馨感 */
+            box-shadow: 0 10px 30px rgba(109, 89, 81, 0.15); /* 帶有柔和棕色調的陰影 */
+            width: 100%;
+            max-width: 550px;
+            position: relative;
+        }
+
+        h1 {
+            margin-top: 0;
+            color: var(--text-dark);
+            text-align: center;
+            margin-bottom: 25px;
+            font-size: 35px;
+            letter-spacing: 2px;
+        }
+
+        /* 右上角計數器 */
+        .todo-counter {
+            position: absolute;
+            top: 38px;
+            right: 30px;
+            font-size: 13px;
+            background-color: #f7ede2;
+            color: var(--text-dark);
+            padding: 4px 14px;
+            border-radius: 20px;
+            font-weight: bold;
+            border: 1px solid #f2e3d5;
+        }
+
+        /* 輸入區域 */
+        .input-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 25px;
+        }
+        #todo-input {
+            flex-grow: 1;
+            padding: 12px;
+            border: 1px solid #ebdcd5;
+            border-radius: 8px;
+            font-size: 15px;
+            color: var(--text-dark);
+            background-color: #faf7f5;
+            outline: none;
+        }
+        #todo-input:focus {
+            border-color: var(--primary-pink); /* 聚焦時邊框變色 */
+        }
+        #tag-select {
+            padding: 12px;
+            border: 1px solid #ebdcd5;
+            border-radius: 8px;
+            background-color: #faf7f5;
+            color: var(--text-dark);
+            cursor: pointer;
+            outline: none;
+        }
+        #add-btn {
+            padding: 12px 24px;
+            background-color: var(--primary-pink);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background-color 0.2s;
+        }
+        #add-btn:hover {
+            background-color: var(--btn-active);
+        }
+
+        /* 分類按鈕區域 */
+        .filter-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 25px;
+            border-bottom: 1px solid #f5ede9;
+            padding-bottom: 18px;
+        }
+        .filter-btn {
+            padding: 6px 14px;
+            border: 1px solid #ebdcd5;
+            background-color: #fff;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 14px;
+            color: var(--text-dark);
+            transition: all 0.2s;
+        }
+        .filter-btn:hover {
+            background-color: #faf7f5;
+        }
+        .filter-btn.active {
+            background-color: var(--primary-pink);
+            color: white;
+            border-color: var(--primary-pink);
+        }
+
+        /* 待辦事項列表 */
+        #todo-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+        .todo-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px 10px;
+            border-bottom: 1px solid #fbf8f7;
+            cursor: pointer;
+            transition: all 0.2s;
+            border-radius: 8px;
+        }
+        .todo-item:hover {
+            background-color: #faf5f2;
+        }
+        
+        .todo-left {
+            display: flex;
+            align-items: center;
+            flex-grow: 1;
+            margin-right: 10px;
+        }
+        .todo-text {
+            font-size: 16px;
+            color: var(--text-dark);
+            margin-right: 12px;
+            word-break: break-all;
+        }
+        .todo-right {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        /* 標籤樣式調整 */
+        .tag {
+            font-size: 11px;
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-weight: bold;
+            white-space: nowrap;
+        }
+        .tag-work {
+            background-color: var(--accent-pink);
+            color: #5e4b6d;
+        }
+        .tag-personal {
+            background-color: var(--personal-orange);
+            color: #7d4f47;
+        }
+
+        /* 功能按鈕樣式 */
+        .action-btn {
+            border: none;
+            padding: 5px 10px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: bold;
+            transition: all 0.2s;
+        }
+        .edit-btn {
+            background-color: #f0eae6;
+            color: var(--text-dark);
+        }
+        .edit-btn:hover {
+            background-color: #e5ded9;
+        }
+        .delete-btn {
+            background-color: #fcd5ce;
+            color: #7d4f47;
+        }
+        .delete-btn:hover {
+            background-color: #fbc4bb;
+        }
+
+        /* 已完成的樣式（柔和的反灰與刪除線） */
+        .todo-item.completed {
+            background-color: #fafaf9;
+        }
+        .todo-item.completed .todo-text {
+            text-decoration: line-through;
+            color: var(--text-muted);
+        }
+        .todo-item.completed .tag {
+            background-color: #eae5e2;
+            color: var(--text-muted);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="todo-container">
+        <h1>待辦事項</h1>
+        
+        <div class="todo-counter" id="todo-counter">0 項待完成</div>
+
+        <div class="input-group">
+            <input type="text" id="todo-input" placeholder="想記錄些什麼呢...">
+            <select id="tag-select">
+                <option value="工作">工作</option>
+                <option value="個人">個人</option>
+            </select>
+            <button id="add-btn">新增</button>
+        </div>
+
+        <div class="filter-group">
+            <button class="filter-btn active" data-filter="all">全部</button>
+            <button class="filter-btn" data-filter="active">未完成</button>
+            <button class="filter-btn" data-filter="completed">已完成</button>
+            <button class="filter-btn" data-filter="工作">工作</button>
+            <button class="filter-btn" data-filter="個人">個人</button>
+        </div>
+
+        <ul id="todo-list">
+            </ul>
+    </div>
+
+    <script>
+        let todos = JSON.parse(localStorage.getItem('myTodos')) || [];
+        let currentFilter = 'all';
+
+        const todoInput = document.getElementById('todo-input');
+        const tagSelect = document.getElementById('tag-select');
+        const addBtn = document.getElementById('add-btn');
+        const todoList = document.getElementById('todo-list');
+        const filterBtns = document.querySelectorAll('.filter-btn');
+        const todoCounter = document.getElementById('todo-counter');
+
+        function saveToLocalStorage() {
+            localStorage.setItem('myTodos', JSON.stringify(todos));
+        }
+
+        function updateCounter() {
+            const activeCount = todos.filter(item => !item.done).length;
+            todoCounter.innerText = `${activeCount} 項待完成`;
+        }
+
+        function render() {
+            updateCounter();
+            todoList.innerHTML = '';
+
+            const filteredTodos = todos.filter(item => {
+                if (currentFilter === 'all') return true;
+                if (currentFilter === 'active') return !item.done;
+                if (currentFilter === 'completed') return item.done;
+                if (currentFilter === '工作') return item.tag === '工作';
+                if (currentFilter === '個人') return item.tag === '個人';
+                return true;
+            });
+
+            filteredTodos.forEach(item => {
+                const li = document.createElement('li');
+                li.className = `todo-item ${item.done ? 'completed' : ''}`;
+                
+                const tagClass = item.tag === '工作' ? 'tag-work' : 'tag-personal';
+
+                li.innerHTML = `
+                    <div class="todo-left">
+                        <span class="todo-text">${item.text}</span>
+                        <span class="tag ${tagClass}">${item.tag}</span>
+                    </div>
+                    <div class="todo-right">
+                        <button class="action-btn edit-btn" onclick="editTodo(${item.id}, event)">編輯</button>
+                        <button class="action-btn delete-btn" onclick="deleteTodo(${item.id}, event)">X</button>
+                    </div>
+                `;
+
+                li.addEventListener('click', () => {
+                    toggleTodo(item.id);
+                });
+
+                todoList.appendChild(li);
+            });
+        }
+
+        function addTodo() {
+            const text = todoInput.value.trim();
+            const tag = tagSelect.value;
+
+            if (text === '') {
+                alert('請輸入內容，不要留白喔！');
+                return;
+            }
+
+            const newTodo = {
+                id: Date.now(),
+                text: text,
+                tag: tag,
+                done: false
+            };
+
+            todos.push(newTodo);
+            todoInput.value = '';
+            
+            saveToLocalStorage();
+            render();
+        }
+
+        function toggleTodo(id) {
+            todos = todos.map(item => {
+                if (item.id === id) {
+                    return { ...item, done: !item.done };
+                }
+                return item;
+            });
+
+            saveToLocalStorage();
+            render();
+        }
+
+        function deleteTodo(id, e) {
+            e.stopPropagation(); 
+            todos = todos.filter(item => item.id !== id);
+            saveToLocalStorage();
+            render();
+        }
+
+        function editTodo(id, e) {
+            e.stopPropagation(); 
+            const currentTodo = todos.find(item => item.id === id);
+            const newText = prompt('請修改您的待辦事項：', currentTodo.text);
+            
+            if (newText !== null && newText.trim() !== '') {
+                todos = todos.map(item => {
+                    if (item.id === id) {
+                        return { ...item, text: newText.trim() };
+                    }
+                    return item;
+                });
+                
+                saveToLocalStorage();
+                render();
+            }
+        }
+
+        addBtn.addEventListener('click', addTodo);
+
+        todoInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                addTodo();
+            }
+        });
+
+        filterBtns.forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                filterBtns.forEach(b => b.classList.remove('active'));
+                e.target.classList.add('active');
+                currentFilter = e.target.dataset.filter;
+                render();
+            });
+        });
+
+        render();
+    </script>
+</body>
+</html>
