@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>我的待辦清單 (功能完整版)</title>
+    <style>
+        /* 基礎版面美化 */
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f4f6f9;
+            margin: 0;
+            padding: 40px 20px;
+            display: flex;
+            justify-content: center;
+        }
+        .todo-container {
+            background-color: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.1);
+            width: 100%;
+            max-width: 550px;
+        }
+        h1 {
+            margin-top: 0;
+            color: #333;
+            text-align: center;
+        }
+
+        /* 輸入區域 */
+        .input-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        #todo-input {
+            flex-grow: 1;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 16px;
+        }
+        #tag-select {
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            background-color: #fff;
+        }
+        #add-btn {
+            padding: 10px 20px;
+            background-color: #4f46e5;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        #add-btn:hover {
+            background-color: #4338ca;
+        }
+
+        /* 分類按鈕區域 */
+        .filter-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 20px;
+            border-bottom: 1px solid #eee;
+            padding-bottom: 15px;
+        }
+        .filter-btn {
+            padding: 6px 12px;
+            border: 1px solid #ddd;
+            background-color: #fff;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 14px;
+            color: #666;
+        }
+        .filter-btn.active {
+            background-color: #4f46e5;
+            color: white;
+            border-color: #4f46e5;
+        }
+
+        /* 待辦事項列表 */
+        #todo-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+        .todo-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 10px;
+            border-bottom: 1px solid #f0f0f0;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .todo-item:hover {
+            background-color: #fafafa;
+        }
+        
+        /* 內部分組左側與右側 */
+        .todo-left {
+            display: flex;
+            align-items: center;
+            flex-grow: 1;
+            margin-right: 10px;
+        }
+        .todo-text {
+            font-size: 16px;
+            color: #333;
+            margin-right: 10px;
+            word-break: break-all; /* 防止長文字爆版面 */
+        }
+        .todo-right {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        /* 標籤樣式 */
+        .tag {
+            font-size: 12px;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-weight: bold;
+            white-space: nowrap;
+        }
+        .tag-work {
+            background-color: #e0e7ff;
+            color: #4338ca;
+        }
+        .tag-personal {
+            background-color: #fef3c7;
+            color: #d97706;
+        }
+
+        /* 功能按鈕樣式 */
+        .action-btn {
+            border: none;
+            padding: 4px 8px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        .edit-btn {
+            background-color: #e2e8f0;
+            color: #4a5568;
+        }
+        .edit-btn:hover {
+            background-color: #cbd5e1;
+        }
+        .delete-btn {
+            background-color: #fee2e2;
+            color: #ef4444;
+        }
+        .delete-btn:hover {
+            background-color: #fca5a5;
+        }
+
+        /* 已完成的樣式（反灰 + 刪除線） */
+        .todo-item.completed {
+            background-color: #f9f9f9;
+        }
+        .todo-item.completed .todo-text {
+            text-decoration: line-through;
+            color: #a0aec0;
+        }
+        .todo-item.completed .tag {
+            background-color: #edf2f7;
+            color: #a0aec0;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="todo-container">
+        <h1>待辦事項</h1>
+
+        <div class="input-group">
+            <input type="text" id="todo-input" placeholder="請輸入待辦事項...">
+            <select id="tag-select">
+                <option value="工作">工作</option>
+                <option value="個人">個人</option>
+            </select>
+            <button id="add-btn">新增</button>
+        </div>
+
+        <div class="filter-group">
+            <button class="filter-btn active" data-filter="all">全部</button>
+            <button class="filter-btn" data-filter="active">未完成</button>
+            <button class="filter-btn" data-filter="completed">已完成</button>
+            <button class="filter-btn" data-filter="工作">工作</button>
+            <button class="filter-btn" data-filter="個人">個人</button>
+        </div>
+
+        <ul id="todo-list">
+            </ul>
+    </div>
+
+    <script>
+        // 【修改點 1】預設改為空陣列 []，不再放置初始任務
+        let todos = JSON.parse(localStorage.getItem('myTodos')) || [];
+
+        // 紀錄目前選擇的分類，預設是 'all' (全部)
+        let currentFilter = 'all';
+
+        // 抓取 HTML 元素
+        const todoInput = document.getElementById('todo-input');
+        const tagSelect = document.getElementById('tag-select');
+        const addBtn = document.getElementById('add-btn');
+        const todoList = document.getElementById('todo-list');
+        const filterBtns = document.querySelectorAll('.filter-btn');
+
+        // 將最新的 todos 陣列存入 localStorage
+        function saveToLocalStorage() {
+            localStorage.setItem('myTodos', JSON.stringify(todos));
+        }
+
+        // 渲染畫面的函式
+        function render() {
+            todoList.innerHTML = '';
+
+            const filteredTodos = todos.filter(item => {
+                if (currentFilter === 'all') return true;
+                if (currentFilter === 'active') return !item.done;
+                if (currentFilter === 'completed') return item.done;
+                if (currentFilter === '工作') return item.tag === '工作';
+                if (currentFilter === '個人') return item.tag === '個人';
+                return true;
+            });
+
+            filteredTodos.forEach(item => {
+                const li = document.createElement('li');
+                li.className = `todo-item ${item.done ? 'completed' : ''}`;
+                
+                const tagClass = item.tag === '工作' ? 'tag-work' : 'tag-personal';
+
+                // 【修改點 2】重構 HTML 內容，分開「左邊文字區」與「右邊按鈕區」
+                // 並且在按鈕上綁定 onclick 事件與對應的功能函式
+                li.innerHTML = `
+                    <div class="todo-left">
+                        <span class="todo-text">${item.text}</span>
+                        <span class="tag ${tagClass}">${item.tag}</span>
+                    </div>
+                    <div class="todo-right">
+                        <button class="action-btn edit-btn" onclick="editTodo(${item.id}, event)">編輯</button>
+                        <button class="action-btn delete-btn" onclick="deleteTodo(${item.id}, event)">X</button>
+                    </div>
+                `;
+
+                // 點擊「整列」非按鈕區域時，切換完成狀態
+                li.addEventListener('click', () => {
+                    toggleTodo(item.id);
+                });
+
+                todoList.appendChild(li);
+            });
+        }
+
+        // 新增待辦事項的功能
+        function addTodo() {
+            const text = todoInput.value.trim();
+            const tag = tagSelect.value;
+
+            if (text === '') {
+                alert('請輸入內容，不要留白喔！');
+                return;
+            }
+
+            const newTodo = {
+                id: Date.now(),
+                text: text,
+                tag: tag,
+                done: false
+            };
+
+            todos.push(newTodo);
+            todoInput.value = '';
+            
+            saveToLocalStorage();
+            render();
+        }
+
+        // 切換狀態的功能
+        function toggleTodo(id) {
+            todos = todos.map(item => {
+                if (item.id === id) {
+                    return { ...item, done: !item.done };
+                }
+                return item;
+            });
+
+            saveToLocalStorage();
+            render();
+        }
+
+        // 【新增功能 1】刪除待辦事項
+        // 這裡加上 e (event) 是為了用 e.stopPropagation() 防止點擊按鈕時觸發到 li 的「切換完成」事件
+        function deleteTodo(id, e) {
+            e.stopPropagation(); // 阻止事件冒泡
+            
+            // 使用 filter 把「不等於這個 id」的項目留下來，等於該 id 的就會被過濾掉（刪除）
+            todos = todos.filter(item => item.id !== id);
+            
+            saveToLocalStorage();
+            render();
+        }
+
+        // 【新增功能 2】編輯待辦事項
+        function editTodo(id, e) {
+            e.stopPropagation(); // 阻止事件冒泡
+            
+            // 1. 找出原本的項目
+            const currentTodo = todos.find(item => item.id === id);
+            
+            // 2. 跳出瀏覽器內建的 prompt 輸入框，並將原本的文字當作預設值
+            const newText = prompt('請修改您的待辦事項：', currentTodo.text);
+            
+            // 3. 檢查使用者有沒有輸入東西（如果按取消 newText 會是 null，如果空白就是 ''）
+            if (newText !== null && newText.trim() !== '') {
+                // 更新陣列中該項目的內容
+                todos = todos.map(item => {
+                    if (item.id === id) {
+                        return { ...item, text: newText.trim() };
+                    }
+                    return item;
+                });
+                
+                saveToLocalStorage();
+                render();
+            }
+        }
+
+        // 綁定事件監聽器
+        addBtn.addEventListener('click', addTodo);
+
+        todoInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                addTodo();
+            }
+        });
+
+        filterBtns.forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                filterBtns.forEach(b => b.classList.remove('active'));
+                e.target.classList.add('active');
+                currentFilter = e.target.dataset.filter;
+                render();
+            });
+        });
+
+        // 網頁打開時，讀取並渲染資料
+        render();
+    </script>
+</body>
+</html>
